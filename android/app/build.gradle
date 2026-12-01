@@ -1,0 +1,30 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'ar.regalos.titi'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'ar.regalos.titi'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+    }
+    signingConfigs {
+        release {
+            storeFile file('../titi.jks')
+            storePassword 'titi2026'
+            keyAlias 'titi'
+            keyPassword 'titi2026'
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

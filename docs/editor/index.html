@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#9e1622">
+<meta name="robots" content="noindex">
+<title>Editor del calendario</title>
+<link rel="icon" href="../icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* Editor para armar el calendario de Adviento: misma caja de regalos, con formularios para cargar cada uno. */
+:root{--bg:#9e1622;--bg2:#86101b;--red:#b81d2a;--red2:#8f1420;--green:#145a3a;--green2:#0d4029;--gold:#d9a945;--gold2:#f3d27e;--paper:#fbf5ea;--ink:#2a1a14;--muted:#6f5b50;--on:#fff6e6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--on);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip;
+background-image:radial-gradient(circle at 20% 10%,rgba(255,255,255,.08) 0 2px,transparent 3px);background-size:90px 90px}
+button,input,textarea{font:inherit}
+.band{padding:clamp(18px,3vw,40px) max(4vw,14px);max-width:1240px;margin:0 auto}
+header.band{padding-bottom:6px}
+.brand{margin:0 0 4px;font:800 14px Figtree;color:var(--gold2);letter-spacing:.06em}
+h1{font:800 clamp(30px,5vw,48px)/1.08 Fraunces,Georgia,serif;margin:0;text-wrap:balance}
+h1 em{font-style:normal;color:var(--gold2)}
+.sub{margin:8px 0 0;color:#ffe3c4;max-width:65ch}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.btn{min-height:44px;padding:0 18px;border-radius:12px;border:0;background:var(--paper);color:var(--ink);font-weight:700;cursor:pointer}
+.btn.gold{background:var(--gold);color:#2a1a08}.btn.ghost{background:transparent;color:var(--on);border:1.5px solid rgba(255,246,230,.5)}
+.btn:disabled{opacity:.6;cursor:default}
+.info{font-size:14px;color:#ffd9b0}
+.box{background:var(--bg2);border-radius:22px;padding:clamp(10px,1.6vw,18px);box-shadow:inset 0 0 0 3px rgba(217,169,69,.55),0 24px 50px rgba(0,0,0,.35)}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-auto-rows:clamp(92px,12vw,130px);gap:clamp(8px,1.2vw,14px)}
+.door{position:relative;border:0;padding:0;border-radius:12px;cursor:pointer;display:grid;place-items:center;overflow:hidden;box-shadow:0 3px 0 rgba(0,0,0,.25)}
+.door::before,.door::after{content:"";position:absolute;background:linear-gradient(90deg,#b98a2c,var(--gold2),#b98a2c)}
+.door::before{left:calc(50% - 6px);top:0;bottom:0;width:12px}.door::after{top:calc(50% - 6px);left:0;right:0;height:12px}
+.p0{background:var(--green)}.p1{background:repeating-linear-gradient(45deg,var(--red) 0 12px,#fbf0e0 12px 18px)}.p2{background:radial-gradient(circle,#fff3d6 0 3px,transparent 3.5px) 0 0/18px 18px,var(--red2)}.p3{background:var(--green2)}.p4{background:radial-gradient(circle,var(--gold) 0 2.5px,transparent 3px) 0 0/16px 16px,#163f2c}.p5{background:var(--paper)}
+.num{position:relative;z-index:2;width:clamp(44px,5vw,58px);aspect-ratio:1;border-radius:50%;background:var(--paper);color:var(--red2);display:grid;place-items:center;font:800 clamp(20px,2.4vw,27px)/1 Fraunces,serif;box-shadow:0 2px 6px rgba(0,0,0,.3),inset 0 0 0 2px var(--gold)}
+.tag{position:absolute;z-index:3;left:6px;bottom:6px;font-size:13px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(0,0,0,.55);color:#ffcfc4}
+.tag.full{background:var(--green);color:#fff}
+.veil{position:fixed;inset:0;background:rgba(20,4,6,.72);display:none;align-items:flex-start;justify-content:center;padding:max(3vh,12px) 12px;z-index:20;overflow-y:auto}
+.veil.on{display:flex}
+.card{background:var(--paper);color:var(--ink);width:min(660px,100%);border-radius:20px;box-shadow:0 30px 70px rgba(0,0,0,.5);position:relative;overflow:hidden;margin-bottom:24px}
+.card .top{background:var(--green);color:#fff;padding:18px 56px 16px 22px;border-bottom:4px solid var(--gold)}
+.card .top small{display:block;color:var(--gold2);font-weight:700;font-size:14px}
+.card h2{font:800 clamp(24px,4vw,32px)/1.1 Fraunces,serif;margin:2px 0 0}
+.x{position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font-size:24px;cursor:pointer}
+.body{padding:20px 22px 24px;display:grid;gap:16px}
+.f{display:grid;gap:6px}.f>label{font-weight:700;font-size:15px}.h{font-size:13px;color:var(--muted)}
+.f input[type=text],.f input[type=url],.f input[type=password],.f textarea{width:100%;font-size:16px;padding:11px 12px;border-radius:10px;border:1.5px solid #d8c9b4;background:#fff;color:var(--ink)}
+.f textarea{min-height:120px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.th{position:relative;width:84px;height:84px;border-radius:10px;overflow:hidden;background:#eee}
+.th img{width:100%;height:100%;object-fit:cover}
+.th button,.rm{border:0;cursor:pointer;font-weight:700}
+.th button{position:absolute;top:3px;right:3px;width:28px;height:28px;border-radius:50%;background:rgba(0,0,0,.65);color:#fff}
+.rm{min-height:36px;padding:0 12px;border-radius:8px;background:#f1e3d3;color:var(--red2)}
+.up{min-height:44px;padding:0 16px;border-radius:10px;border:1.5px dashed var(--green);color:var(--green);font-weight:700;cursor:pointer;background:#fff}
+.note{margin:0;font-weight:700;color:var(--green)}.note.bad{color:var(--red)}
+.acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.acts .btn{border:1.5px solid #d8c9b4}.acts .save{background:var(--red);color:#fff;border-color:var(--red)}
+video,audio{width:100%;border-radius:12px;display:block}
+.msg{white-space:pre-wrap;margin:0;font-size:17px}
+.photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.photos img{width:100%;border-radius:12px;object-fit:cover;max-height:380px}
+.ticket{display:flex;border-radius:12px;overflow:hidden}
+.tk-main{flex:1;padding:16px 18px;color:var(--paper);background:var(--red);border-right:2px dashed rgba(251,245,234,.7)}
+.tk-main b{display:block;color:var(--gold2);font-size:14px}.tk-main p{font:700 22px/1.2 Fraunces,serif;margin:4px 0 0}
+.tk-stub{width:90px;background:var(--gold);color:#4a1d0a;display:grid;place-content:center;text-align:center;font-weight:700}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--green);color:#fff;padding:12px 20px;border-radius:12px;font-weight:700;z-index:40;display:none;max-width:90vw;text-align:center}
+.toast.on{display:block}
+.bigbar{height:10px;border-radius:99px;background:#eadfcf;overflow:hidden}.bigbar i{display:block;height:100%;width:0;background:var(--green);transition:width .3s}
+.hide{display:none!important}
+:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
+@media(max-width:600px){.grid{grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:84px}.num{width:40px;font-size:19px}.tag{font-size:11px;padding:1px 6px}}
+</style>
+</head>
+<body>
+<header class="band">
+  <p class="brand" id="brand">CALENDARIO TITI 2026</p>
+  <h1 id="title">Tu calendario para <em>Juan</em></h1>
+  <p class="sub">Tocá cada regalo para cargarle fotos, videos, audios, mensajes o un vale. Todo se guarda solo en este navegador hasta que toques <b>Publicar</b>.</p>
+  <div class="bar">
+    <button class="btn" id="bCfg" type="button">Ajustes y código</button>
+    <button class="btn gold" id="bPub" type="button">Publicar</button>
+    <span class="info" id="info"></span>
+  </div>
+</header>
+<main class="band">
+  <div class="box"><div class="grid" id="grid"></div></div>
+</main>
+<div class="veil" id="veil"><div class="card" id="card" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+const OWNER='juanmangiantini',REPO='titi2026',BRANCH='main';
+const $=s=>document.querySelector(s);
+const pad=n=>String(n).padStart(2,'0');
+const el=(tag,props={},kids=[])=>{const e=document.createElement(tag);for(const k in props){if(k==='text')e.textContent=props[k];else if(k==='cls')e.className=props[k];else if(k.startsWith('on'))e.addEventListener(k.slice(2),props[k]);else e.setAttribute(k,props[k])}for(const c of [].concat(kids))if(c!=null&&c!==false)e.append(c);return e};
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2800)}
+const rid=()=>[...crypto.getRandomValues(new Uint8Array(8))].map(b=>b.toString(16).padStart(2,'0')).join('');
+
+/* ---------- guardado local (IndexedDB) ---------- */
+const DB=new Promise((res,rej)=>{const r=indexedDB.open('calendario-editor',1);r.onupgradeneeded=()=>{r.result.createObjectStore('kv');r.result.createObjectStore('media')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function idb(store,mode,fn){const db=await DB;return new Promise((res,rej)=>{const tx=db.transaction(store,mode);const st=tx.objectStore(store);const r=fn(st);tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error)})}
+const kvGet=k=>idb('kv','readonly',s=>s.get(k));const kvSet=(k,v)=>idb('kv','readwrite',s=>s.put(v,k));
+const mGet=k=>idb('media','readonly',s=>s.get(k));const mSet=(k,v)=>idb('media','readwrite',s=>s.put(v,k));
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+const S={cfg:{},doors:{},pub:{}};
+const urls=new Map();
+async function mediaURL(id){if(urls.has(id))return urls.get(id);const m=await mGet(id);if(!m)return '';const u=URL.createObjectURL(m.blob);urls.set(id,u);return u}
+function hasContent(d){return !!(d&&(d.title||d.text||(d.photos&&d.photos.length)||d.video||(d.audios&&d.audios.length)||d.music||d.voucher))}
+const maxPhotos=n=>n===24?15:10;
+
+/* ---------- vista principal ---------- */
+function render(){
+  $('#title').textContent='';$('#title').append('Tu calendario para ',el('em',{text:S.cfg.para||'Juan'}));
+  const g=$('#grid');g.textContent='';
+  for(let n=1;n<=24;n++){const d=S.doors[n];const b=el('button',{type:'button',cls:'door p'+(n%6),'aria-label':'Regalo '+n},[el('span',{cls:'num',text:String(n)}),el('span',{cls:'tag'+(hasContent(d)?' full':''),text:hasContent(d)?'Listo':'Vacío'})]);b.addEventListener('click',()=>openDoor(n));g.append(b)}
+  const ready=Object.values(S.doors).filter(hasContent).length;
+  $('#info').textContent=ready+' de 24 cargados'+(S.pub.when?' · Última publicación: '+new Date(S.pub.when).toLocaleString('es-AR',{dateStyle:'short',timeStyle:'short'}):' · Todavía sin publicar');
+}
+function closeModal(){$('#veil').classList.remove('on');$('#card').textContent='';render()}
+$('#veil').addEventListener('click',e=>{if(e.target.id==='veil')closeModal()});
+function showCard(sub,title,kids){const c=$('#card');c.textContent='';c.append(el('div',{cls:'top'},[el('small',{text:sub}),el('h2',{text:title})]),el('div',{cls:'body'},kids),el('button',{cls:'x',type:'button','aria-label':'Cerrar',text:'×',onclick:closeModal}));$('#veil').classList.add('on');$('#veil').scrollTop=0}
+const field=(label,input,hint)=>el('div',{cls:'f'},[el('label',{text:label}),input,hint?el('span',{cls:'h',text:hint}):null]);
+
+/* ---------- procesar archivos ---------- */
+const withTimeout=(p,ms,msg)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r(new Error(msg)),ms))]);
+function loadImage(file){return withTimeout(new Promise((res,rej)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('fmt'));im.src=u}),15000,'fmt')}
+async function photoBlob(file){
+  try{const im=await loadImage(file);const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    return await new Promise(r=>c.toBlob(b=>r({blob:b,type:'image/jpeg'}),'image/jpeg',.85))}
+  catch(e){throw new Error('"'+file.name+'" está en un formato que el navegador no puede leer (por ejemplo HEIC de iPhone). Probá con JPG o PNG.')}
+}
+let ACTX=null;function unlockAudio(){try{ACTX=ACTX||new (window.AudioContext||window.webkitAudioContext)();ACTX.resume()}catch(e){}}
+async function compressVideo(file,prog){
+  if(!window.MediaRecorder)throw new Error('Este navegador no puede achicar el video. Probá con Chrome en la compu.');
+  const v=document.createElement('video');v.playsInline=true;v.preload='auto';v.src=URL.createObjectURL(file);
+  await withTimeout(new Promise((res,rej)=>{v.onloadedmetadata=res;v.onerror=()=>rej(new Error('fmt'))}),15000,'fmt').catch(()=>{throw new Error('Este video no se puede leer en el navegador. Probá con un MP4.')});
+  const dur=v.duration;if(!isFinite(dur)||dur<=0)throw new Error('No se pudo leer la duración del video.');
+  const vb=Math.min(2500000,Math.floor(28e6*8/dur)-96000);if(vb<350000)throw new Error('El video es muy largo ('+Math.round(dur)+' s). Recortalo a menos de 5 minutos.');
+  const tracks=[...(v.captureStream||v.mozCaptureStream).call(v).getVideoTracks()];
+  try{if(ACTX){const src=ACTX.createMediaElementSource(v);const dst=ACTX.createMediaStreamDestination();src.connect(dst);tracks.push(...dst.stream.getAudioTracks())}else v.muted=true}catch(e){v.muted=true}
+  const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(m=>MediaRecorder.isTypeSupported(m))||'';
+  const rec=new MediaRecorder(new MediaStream(tracks),mime?{mimeType:mime,videoBitsPerSecond:vb,audioBitsPerSecond:96000}:{videoBitsPerSecond:vb});
+  const chunks=[];rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};const done=new Promise(r=>rec.onstop=r);
+  v.ontimeupdate=()=>prog(Math.min(99,Math.round(v.currentTime/dur*100)));rec.start(1000);
+  try{await v.play()}catch(e){rec.stop();throw new Error('El navegador no dejó procesar el video. Tocá de nuevo "Subir video".')}
+  await new Promise(r=>{v.onended=r;setTimeout(r,(dur+10)*1000)});rec.stop();await done;
+  const type=(mime||'video/webm').split(';')[0];return {blob:new Blob(chunks,{type}),type};
+}
+async function saveMedia(m){const id=rid();await mSet(id,m);return id}
+
+/* ---------- editar un regalo ---------- */
+async function openDoor(n){
+  const d=JSON.parse(JSON.stringify(S.doors[n]||{}));d.photos=d.photos||[];d.audios=d.audios||[];
+  const title=el('input',{type:'text',value:d.title||'',placeholder:'Ej: Nuestro primer viaje'});
+  const text=el('textarea',{placeholder:'Escribí lo que quieras: una carta, un recuerdo, una pista…'});text.value=d.text||'';
+  const voucher=el('input',{type:'text',value:d.voucher||'',placeholder:'Ej: Una cena en ese lugar que te gusta'});
+  const music=el('input',{type:'url',value:d.music||'',placeholder:'https://open.spotify.com/…'});
+  const note=el('p',{cls:'note'});const say=t=>{note.className='note';note.textContent=t};const bad=t=>{note.className='note bad';note.textContent=t};
+  let busy=0;const work=async fn=>{busy++;try{await fn()}catch(e){bad(e.message||'No se pudo cargar el archivo.')}finally{busy--}};
+  // fotos
+  const thumbs=el('div',{cls:'row'});
+  async function drawThumbs(){thumbs.textContent='';for(const [i,id] of d.photos.entries()){const im=el('img',{alt:''});im.src=await mediaURL(id);thumbs.append(el('div',{cls:'th'},[im,el('button',{type:'button','aria-label':'Quitar foto',text:'×',onclick:()=>{d.photos.splice(i,1);drawThumbs()}})]))}}
+  const pin=el('input',{type:'file',accept:'image/*',multiple:'',class:'hide'});
+  pin.addEventListener('change',()=>work(async()=>{const fs=[...pin.files].slice(0,maxPhotos(n)-d.photos.length);pin.value='';if(!fs.length){bad('Máximo '+maxPhotos(n)+' fotos en este regalo.');return}
+    for(const [i,f] of fs.entries()){say('Preparando foto '+(i+1)+' de '+fs.length+'…');d.photos.push(await saveMedia(await photoBlob(f)));await drawThumbs()}say('Fotos listas. No te olvides de guardar.')}));
+  // video
+  const vrow=el('div',{cls:'row'});const vin=el('input',{type:'file',accept:'video/*',class:'hide'});
+  async function drawVideo(){vrow.textContent='';if(d.video){const v=el('video',{controls:'',preload:'metadata',style:'max-height:220px'});v.src=await mediaURL(d.video);vrow.append(v,el('button',{type:'button',cls:'rm',text:'Quitar video',onclick:()=>{d.video='';drawVideo()}}))}else vrow.append(el('button',{type:'button',cls:'up',text:'Subir video',onclick:()=>{unlockAudio();vin.click()}}))}
+  vin.addEventListener('change',()=>work(async()=>{const f=vin.files[0];vin.value='';if(!f)return;let m={blob:f,type:f.type||'video/mp4'};
+    if(f.size>30*1024*1024){say('El video pesa '+(f.size/1048576).toFixed(0)+' MB. Achicándolo… (tarda lo que dura el video, no cierres la página)');m=await compressVideo(f,p=>say('Achicando el video… '+p+'%'))}
+    d.video=await saveMedia(m);await drawVideo();say('Video listo. No te olvides de guardar.')}));
+  // audios
+  const arow=el('div',{cls:'f'});const ain=el('input',{type:'file',accept:'audio/*',multiple:'',class:'hide'});
+  async function drawAudios(){arow.textContent='';for(const [i,id] of d.audios.entries()){const a=el('audio',{controls:'',preload:'metadata'});a.src=await mediaURL(id);arow.append(el('div',{cls:'row'},[a,el('button',{type:'button',cls:'rm',text:'Quitar',onclick:()=>{d.audios.splice(i,1);drawAudios()}})]))}
+    if(d.audios.length<5)arow.append(el('div',{cls:'row'},[el('button',{type:'button',cls:'up',text:d.audios.length?'Agregar otro audio':'Subir audio',onclick:()=>ain.click()}),el('span',{cls:'h',text:d.audios.length+' de 5'})]))}
+  ain.addEventListener('change',()=>work(async()=>{const fs=[...ain.files].slice(0,5-d.audios.length);ain.value='';for(const f of fs){if(f.size>20*1024*1024)throw new Error('"'+f.name+'" pesa más de 20 MB.');d.audios.push(await saveMedia({blob:f,type:f.type||'audio/mp4'}))}await drawAudios();say('Audios listos. No te olvides de guardar.')}));
+  const save=el('button',{type:'button',cls:'btn save',text:'Guardar regalo'});
+  const collect=()=>({title:title.value.trim(),text:text.value,voucher:voucher.value.trim(),music:music.value.trim(),photos:d.photos,video:d.video||'',audios:d.audios});
+  save.addEventListener('click',async()=>{if(busy){bad('Esperá a que terminen de cargarse los archivos.');return}const o=collect();if(o.music&&!/^https:\/\//i.test(o.music)){bad('El link de la canción tiene que empezar con https://');return}
+    S.doors[n]=o;await kvSet('doors',S.doors);toast('Regalo '+n+' guardado');closeModal()});
+  const preview=el('button',{type:'button',cls:'btn',text:'Ver cómo queda',onclick:()=>{const o=collect();S.doors[n]=o;kvSet('doors',S.doors);openPreview(n)}});
+  showCard('Se abre el '+n+' de diciembre','Regalo '+n,[
+    field('Título',title,'Opcional. Si lo dejás vacío dice "Regalo '+n+'".'),field('Mensaje',text),
+    field('Fotos',el('div',{cls:'row'},[thumbs,el('button',{type:'button',cls:'up',text:'Agregar fotos',onclick:()=>pin.click()}),pin]),'Hasta '+maxPhotos(n)+' fotos.'),
+    field('Video',el('div',{},[vrow,vin]),'Uno por regalo. Si es muy pesado se achica solo.'),
+    field('Notas de voz',el('div',{},[arow,ain]),'Hasta 5. Grabalas con el celular y subí el archivo.'),
+    field('Vale por…',voucher,'Opcional. Aparece como una entrada para canjear.'),
+    field('Canción',music,'Opcional. Link de Spotify, YouTube, etc.'),
+    note,el('div',{cls:'acts'},[preview,el('button',{type:'button',cls:'btn',text:'Cancelar',onclick:closeModal}),save])]);
+  await drawThumbs();await drawVideo();await drawAudios();
+}
+async function openPreview(n){
+  const d=S.doors[n]||{};const kids=[];
+  if(d.text)kids.push(el('p',{cls:'msg',text:d.text}));
+  if(d.photos&&d.photos.length){const p=el('div',{cls:'photos'});for(const id of d.photos){const im=el('img',{alt:''});im.src=await mediaURL(id);p.append(im)}kids.push(p)}
+  if(d.video){const v=el('video',{controls:''});v.src=await mediaURL(d.video);kids.push(v)}
+  for(const id of d.audios||[]){const a=el('audio',{controls:''});a.src=await mediaURL(id);kids.push(a)}
+  if(d.voucher)kids.push(el('div',{cls:'ticket'},[el('div',{cls:'tk-main'},[el('b',{text:'Vale por'}),el('p',{text:d.voucher})]),el('div',{cls:'tk-stub'},['Admite',el('span',{style:'font:800 34px Fraunces',text:'1'}),'N° '+pad(n)])]));
+  if(d.music)kids.push(el('p',{cls:'h',text:'Canción: '+d.music}));
+  if(!kids.length)kids.push(el('p',{cls:'h',text:'Este regalo está vacío.'}));
+  kids.push(el('div',{cls:'acts'},[el('button',{type:'button',cls:'btn save',text:'Volver a editar',onclick:()=>openDoor(n)})]));
+  showCard('Vista previa · '+n+' de diciembre',d.title||'Regalo '+n,kids);
+}
+
+/* ---------- ajustes ---------- */
+function openCfg(){
+  const c=S.cfg;const para=el('input',{type:'text',value:c.para||'Juan'});const de=el('input',{type:'text',value:c.de||'',placeholder:'Tu firma'});
+  const bv=el('textarea',{placeholder:'Un mensaje de bienvenida arriba del calendario'});bv.value=c.bienvenida||'';bv.style.minHeight='80px';
+  const code=el('input',{type:'password',value:c.code||'',placeholder:'Ej: una fecha de ustedes',autocomplete:'off'});
+  const pista=el('input',{type:'text',value:c.pista||'',placeholder:'Ej: Es la fecha en que nos conocimos'});
+  const show=el('button',{type:'button',cls:'rm',text:'Mostrar',onclick:()=>{code.type=code.type==='password'?'text':'password';show.textContent=code.type==='password'?'Mostrar':'Ocultar'}});
+  const note=el('p',{cls:'note'});
+  const save=el('button',{type:'button',cls:'btn save',text:'Guardar ajustes'});
+  save.addEventListener('click',async()=>{const nc=code.value.trim().toLowerCase();if(!nc){note.className='note bad';note.textContent='Elegí un código.';return}
+    if(S.pub.check&&c.code&&nc!==c.code){S.pub={};await kvSet('pub',S.pub)}
+    S.cfg={para:para.value.trim()||'Juan',de:de.value.trim(),bienvenida:bv.value.trim(),code:nc,pista:pista.value.trim()};await kvSet('cfg',S.cfg);toast('Ajustes guardados');closeModal()});
+  showCard('Ajustes','Para quién y el código',[field('Para',para,'Aparece arriba: "Para Juan".'),field('Tu firma',de,'Aparece al pie de cada regalo.'),field('Bienvenida',bv),
+    field('Código para abrir',el('div',{cls:'row'},[code,show]),'Lo va a poner él la primera vez que abra la app. Puede ser números o una palabra.'),
+    field('Pista del código',pista,'Se muestra arriba del lugar donde pone el código. Opcional.'),note,el('div',{cls:'acts'},[el('button',{type:'button',cls:'btn',text:'Cancelar',onclick:closeModal}),save])]);
+}
+
+/* ---------- cifrado ---------- */
+const enc8=new TextEncoder();
+const toB64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
+const fromB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function deriveKey(code,salt,iter){const base=await crypto.subtle.importKey('raw',enc8.encode(code),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:fromB64(salt),iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt'])}
+async function encU8(key,data){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,data));const o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);return o}
+async function sha8(u8){const h=new Uint8Array(await crypto.subtle.digest('SHA-256',u8));return [...h.slice(0,4)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+
+/* ---------- publicar en GitHub ---------- */
+async function gh(token,path,opts={}){
+  const r=await fetch('https://api.github.com/repos/'+OWNER+'/'+REPO+path,{method:opts.method||'GET',headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+token,'Content-Type':'application/json'},body:opts.body?JSON.stringify(opts.body):undefined});
+  if(!r.ok){let m='';try{m=(await r.json()).message}catch(e){}const err=new Error(m||('HTTP '+r.status));err.status=r.status;throw err}
+  return r.json();
+}
+function openPublish(){
+  const tok=el('input',{type:'password',placeholder:'github_pat_…',autocomplete:'off'});
+  let token='';try{token=localStorage.getItem('gh-token')||''}catch(e){}
+  const note=el('p',{cls:'note'});const bar=el('div',{cls:'bigbar hide'},[el('i')]);
+  const say=t=>{note.className='note';note.textContent=t};const bad=t=>{note.className='note bad';note.textContent=t};
+  const setBar=p=>{bar.classList.remove('hide');bar.firstChild.style.width=Math.round(p*100)+'%'};
+  const go=el('button',{type:'button',cls:'btn save',text:'Publicar ahora'});
+  const ready=Object.values(S.doors).filter(hasContent).length;
+  go.addEventListener('click',async()=>{
+    if(!S.cfg.code){bad('Primero elegí el código en "Ajustes y código".');return}
+    const t=(tok.value||token).trim();if(!t){bad('Pegá la llave que te pasó Juan.');return}
+    go.disabled=true;
+    try{
+      say('Revisando la llave…');
+      const info=await gh(t,'');if(!info.permissions||!info.permissions.push)throw new Error('La llave no tiene permiso para publicar. Pedile a Juan que la revise.');
+      try{localStorage.setItem('gh-token',t)}catch(e){}token=t;
+      const pub=Object.assign({},S.pub);
+      if(!pub.salt){pub.salt=toB64(crypto.getRandomValues(new Uint8Array(16)));pub.iter=210000;pub.kid=rid().slice(0,8);pub.sent=[]}
+      say('Preparando el cifrado…');const key=await deriveKey(S.cfg.code,pub.salt,pub.iter);
+      const sent=new Set(pub.sent||[]);const files=[];const doorsMap={};
+      for(let n=1;n<=24;n++){const d=S.doors[n];if(!hasContent(d))continue;say('Cifrando regalo '+n+'…');
+        const ref=async id=>{const f='m/'+id+'-'+pub.kid+'.bin';const m=await mGet(id);if(!m)return null;if(!sent.has(f))files.push({path:f,id,data:await encU8(key,new Uint8Array(await m.blob.arrayBuffer()))});return {f,t:m.type}};
+        const o={title:d.title||'',text:d.text||'',voucher:d.voucher||'',music:d.music||'',photos:[],video:null,audios:[]};
+        for(const id of d.photos||[]){const r=await ref(id);if(r)o.photos.push(r)}
+        if(d.video)o.video=await ref(d.video);
+        for(const id of d.audios||[]){const r=await ref(id);if(r)o.audios.push(r)}
+        const plain=enc8.encode(JSON.stringify(o));const name='d'+pad(n)+'-'+(await sha8(plain))+'-'+pub.kid+'.bin';files.push({path:name,data:await encU8(key,plain)});doorsMap[String(n)]=name}
+      const check=toB64(await encU8(key,enc8.encode('regalos-ok')));
+      const meta=toB64(await encU8(key,enc8.encode(JSON.stringify({para:S.cfg.para||'',de:S.cfg.de||'',bienvenida:S.cfg.bienvenida||''}))));
+      const man={v:1,year:2026,salt:pub.salt,iter:pub.iter,check,meta,doors:doorsMap,titulo:'CALENDARIO TITI 2026',pista:S.cfg.pista||'',published:new Date().toISOString()};
+      files.push({path:'manifest.json',data:enc8.encode(JSON.stringify(man))});
+      const total=files.reduce((a,f)=>a+f.data.length,0);let done=0;const tree=[];
+      for(const [i,f] of files.entries()){say('Subiendo '+(i+1)+' de '+files.length+' ('+(done/1048576).toFixed(1)+' de '+(total/1048576).toFixed(1)+' MB)…');setBar(done/total);
+        let b;for(let a=0;;a++){try{b=await gh(t,'/git/blobs',{method:'POST',body:{content:toB64(f.data),encoding:'base64'}});break}catch(e){if(a>=2||e.status===401||e.status===403)throw e;await new Promise(r=>setTimeout(r,2000))}}
+        tree.push({path:'docs/data/'+f.path,mode:'100644',type:'blob',sha:b.sha});done+=f.data.length;setBar(done/total)}
+      say('Guardando en GitHub…');
+      const refm=await gh(t,'/git/ref/heads/'+BRANCH);const base=await gh(t,'/git/commits/'+refm.object.sha);
+      const nt=await gh(t,'/git/trees',{method:'POST',body:{base_tree:base.tree.sha,tree}});
+      const cm=await gh(t,'/git/commits',{method:'POST',body:{message:'Publicar regalos ('+ready+' de 24)',tree:nt.sha,parents:[refm.object.sha]}});
+      await gh(t,'/git/refs/heads/'+BRANCH,{method:'PATCH',body:{sha:cm.sha}});
+      pub.check=check;pub.sent=[...new Set([...sent,...files.filter(f=>f.id).map(f=>f.path)])];pub.when=Date.now();S.pub=pub;await kvSet('pub',pub);
+      setBar(1);say('¡Publicado! En 1 o 2 minutos le aparece en la app. Podés seguir cargando regalos y volver a publicar cuando quieras.');render();
+    }catch(e){console.error(e);bad(e.status===401?'La llave no es válida o se venció. Pedile a Juan una nueva.':'No se pudo publicar: '+(e.message||e)+'. Probá de nuevo.');go.disabled=false}
+  });
+  showCard('Publicar','Mandarle los regalos',[
+    el('p',{cls:'msg',text:'Tenés '+ready+' regalo(s) listo(s). Al publicar, todo se cifra con tu código antes de salir de este navegador: nadie lo puede ver sin el código, y cada regalo se le abre recién en su día.'}),
+    token?el('p',{cls:'h',text:'La llave ya está guardada en este navegador.'}):field('Llave de publicación',tok,'Te la pasa Juan. Pegala una sola vez: queda guardada en este navegador.'),
+    bar,note,el('div',{cls:'acts'},[el('button',{type:'button',cls:'btn',text:'Cerrar',onclick:closeModal}),go])]);
+}
+$('#bCfg').addEventListener('click',openCfg);
+$('#bPub').addEventListener('click',openPublish);
+(async()=>{S.cfg=(await kvGet('cfg'))||{para:'Juan'};S.doors=(await kvGet('doors'))||{};S.pub=(await kvGet('pub'))||{};render();if(!S.cfg.code)setTimeout(openCfg,400)})();
+}
+</script>
+</body>
+</html>
