@@ -243,13 +243,17 @@ function openPublish(){
   const setBar=p=>{bar.classList.remove('hide');bar.firstChild.style.width=Math.round(p*100)+'%'};
   const go=el('button',{type:'button',cls:'btn save',text:'Publicar ahora'});
   const ready=Object.values(S.doors).filter(hasContent).length;
+  const tokField=field('Llave de publicación',tok,'Te la pasa Juan. Pegala una sola vez: queda guardada en este navegador.');
+  const showTok=()=>{tokSaved.classList.add('hide');tokField.classList.remove('hide');tok.focus()};
+  const tokSaved=el('div',{cls:'row'},[el('span',{cls:'h',text:'La llave ya está guardada en este navegador.'}),el('button',{type:'button',cls:'rm',text:'Cambiar llave',onclick:()=>{token='';showTok()}})]);
+  if(token)tokField.classList.add('hide');else tokSaved.classList.add('hide');
   go.addEventListener('click',async()=>{
     if(!S.cfg.code){bad('Primero elegí el código en "Ajustes y código".');return}
     const t=(tok.value||token).trim();if(!t){bad('Pegá la llave que te pasó Juan.');return}
     go.disabled=true;
     try{
       say('Revisando la llave…');
-      const info=await gh(t,'');if(!info.permissions||!info.permissions.push)throw new Error('La llave no tiene permiso para publicar. Pedile a Juan que la revise.');
+      const info=await gh(t,'');if(info.permissions&&info.permissions.push===false){const e=new Error('La llave no tiene permiso para publicar. Pedile a Juan una nueva y pegala acá abajo.');e.status=403;throw e}
       try{localStorage.setItem('gh-token',t)}catch(e){}token=t;
       const pub=Object.assign({},S.pub);
       if(!pub.salt){pub.salt=toB64(crypto.getRandomValues(new Uint8Array(16)));pub.iter=210000;pub.kid=rid().slice(0,8);pub.sent=[]}
@@ -277,11 +281,11 @@ function openPublish(){
       await gh(t,'/git/refs/heads/'+BRANCH,{method:'PATCH',body:{sha:cm.sha}});
       pub.check=check;pub.sent=[...new Set([...sent,...files.filter(f=>f.id).map(f=>f.path)])];pub.when=Date.now();S.pub=pub;await kvSet('pub',pub);
       setBar(1);say('¡Publicado! En 1 o 2 minutos le aparece en la app. Podés seguir cargando regalos y volver a publicar cuando quieras.');render();
-    }catch(e){console.error(e);bad(e.status===401?'La llave no es válida o se venció. Pedile a Juan una nueva.':'No se pudo publicar: '+(e.message||e)+'. Probá de nuevo.');go.disabled=false}
+    }catch(e){console.error(e);if(e.status===401||e.status===403){try{localStorage.removeItem('gh-token')}catch(_){}token='';showTok()}bad(e.status===401?'La llave no es válida o se venció. Pedile a Juan una nueva y pegala acá abajo.':'No se pudo publicar: '+(e.message||e)+'. Probá de nuevo.');go.disabled=false}
   });
   showCard('Publicar','Mandarle los regalos',[
     el('p',{cls:'msg',text:'Tenés '+ready+' regalo(s) listo(s). Al publicar, todo se cifra con tu código antes de salir de este navegador: nadie lo puede ver sin el código, y cada regalo se le abre recién en su día.'}),
-    token?el('p',{cls:'h',text:'La llave ya está guardada en este navegador.'}):field('Llave de publicación',tok,'Te la pasa Juan. Pegala una sola vez: queda guardada en este navegador.'),
+    tokSaved,tokField,
     bar,note,el('div',{cls:'acts'},[el('button',{type:'button',cls:'btn',text:'Cerrar',onclick:closeModal}),go])]);
 }
 $('#bCfg').addEventListener('click',openCfg);
