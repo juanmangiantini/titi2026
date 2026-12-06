@@ -28,3 +28,10 @@ jobs:
           path: docs
       - id: deploy
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: Esperar y reintentar si falló
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 45
+      - id: deploy2
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v4
