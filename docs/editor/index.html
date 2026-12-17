@@ -80,6 +80,7 @@ video,audio{width:100%;border-radius:12px;display:block}
   <div class="bar">
     <button class="btn" id="bCfg" type="button">Ajustes y código</button>
     <button class="btn gold" id="bPub" type="button">Publicar</button>
+    <button class="btn ghost hide" id="bRec" type="button">Recuperar lo que ya publiqué</button>
     <span class="info" id="info"></span>
   </div>
 </header>
@@ -225,7 +226,7 @@ function openCfg(){
 const enc8=new TextEncoder();
 const toB64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
 const fromB64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-async function deriveKey(code,salt,iter){const base=await crypto.subtle.importKey('raw',enc8.encode(code),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:fromB64(salt),iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt'])}
+async function deriveKey(code,salt,iter){const base=await crypto.subtle.importKey('raw',enc8.encode(code),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt:fromB64(salt),iterations:iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
 async function encU8(key,data){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,data));const o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);return o}
 async function sha8(u8){const h=new Uint8Array(await crypto.subtle.digest('SHA-256',u8));return [...h.slice(0,4)].map(b=>b.toString(16).padStart(2,'0')).join('')}
 
@@ -289,8 +290,55 @@ function openPublish(){
     bar,note,el('div',{cls:'acts'},[el('button',{type:'button',cls:'btn',text:'Cerrar',onclick:closeModal}),go])]);
 }
 $('#bCfg').addEventListener('click',openCfg);
+$('#bRec').addEventListener('click',openRecover);
+
+/* ---------- recuperar desde lo publicado ---------- */
+function openRecover(){
+  const code=el('input',{type:'password',placeholder:'Tu código',autocomplete:'off'});
+  const note=el('p',{cls:'note'});const bar=el('div',{cls:'bigbar hide'},[el('i')]);
+  const say=t=>{note.className='note';note.textContent=t};const bad=t=>{note.className='note bad';note.textContent=t};
+  const go=el('button',{type:'button',cls:'btn save',text:'Recuperar'});
+  go.addEventListener('click',async()=>{
+    const c=code.value.trim().toLowerCase();if(!c){bad('Escribí tu código.');return}
+    go.disabled=true;
+    try{
+      say('Buscando lo publicado…');
+      const r=await fetch('../data/manifest.json',{cache:'no-store'});if(!r.ok)throw new Error('Todavía no hay nada publicado.');
+      const man=await r.json();const key=await deriveKey(c,man.salt,man.iter);
+      const dec=async u8=>new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:u8.slice(0,12)},key,u8.slice(12)));
+      try{await dec(fromB64(man.check))}catch(e){bad('Ese no es el código con el que publicaste. Probá de nuevo.');go.disabled=false;return}
+      const get=async f=>{const x=await fetch('../data/'+f);if(!x.ok)throw new Error('No se pudo descargar '+f);return dec(new Uint8Array(await x.arrayBuffer()))};
+      let meta={};try{meta=JSON.parse(new TextDecoder().decode(await dec(fromB64(man.meta))))}catch(e){}
+      const entries=Object.entries(man.doors||{}).sort((a,b)=>a[0]-b[0]);let kid='';const doors={};const sent=[];
+      let total=0;for(const [,f] of entries)total++;let k=0;bar.classList.remove('hide');
+      for(const [n,f] of entries){k++;say('Recuperando regalo '+n+' ('+k+' de '+entries.length+')…');bar.firstChild.style.width=Math.round(k/entries.length*100)+'%';
+        kid=kid||(f.match(/-([0-9a-f]+)\.bin$/)||[])[1]||'';
+        const d=JSON.parse(new TextDecoder().decode(await get(f)));
+        const back=async ref=>{if(!ref)return '';const id=(ref.f.match(/^m\/(.+)-[0-9a-f]+\.bin$/)||[])[1]||rid();
+          const have=await mGet(id);if(!have){const u8=await get(ref.f);await mSet(id,{blob:new Blob([u8],{type:ref.t||''}),type:ref.t||''})}sent.push(ref.f);return id};
+        const o={title:d.title||'',text:d.text||'',voucher:d.voucher||'',music:d.music||'',photos:[],video:'',audios:[]};
+        for(const ph of d.photos||[])o.photos.push(await back(ph));
+        if(d.video)o.video=await back(d.video);
+        for(const a of d.audios||[])o.audios.push(await back(a));
+        doors[n]=Object.assign({},S.doors[n]||{},o)}
+      for(const n in doors)S.doors[n]=doors[n];await kvSet('doors',S.doors);
+      S.cfg={para:meta.para||S.cfg.para||'Juan',de:meta.de||'',bienvenida:meta.bienvenida||'',code:c,pista:man.pista||''};await kvSet('cfg',S.cfg);
+      S.pub={salt:man.salt,iter:man.iter,kid,check:man.check,sent:[...new Set(sent)],when:Date.parse(man.published)||Date.now()};await kvSet('pub',S.pub);
+      say('¡Listo! Se recuperaron '+entries.length+' regalos. Lo que hayas cargado después de la última publicación no se pudo recuperar.');render();
+      go.textContent='Ver mis regalos';go.disabled=false;go.onclick=closeModal;
+    }catch(e){console.error(e);bad((e.message||'No se pudo recuperar')+'. Revisá la conexión y probá de nuevo.');go.disabled=false}
+  });
+  showCard('Recuperar','Traer tus regalos publicados',[
+    el('p',{cls:'msg',text:'Si el editor aparece vacío (por ejemplo, porque lo abriste en otro navegador o se borraron los datos), podés traer de vuelta todo lo que ya publicaste. Solo necesitás tu código.'}),
+    field('Código',code),bar,note,el('div',{cls:'acts'},[el('button',{type:'button',cls:'btn',text:'Cerrar',onclick:closeModal}),go])]);
+  setTimeout(()=>code.focus(),200);
+}
 $('#bPub').addEventListener('click',openPublish);
-(async()=>{S.cfg=(await kvGet('cfg'))||{para:'Juan'};S.doors=(await kvGet('doors'))||{};S.pub=(await kvGet('pub'))||{};render();if(!S.cfg.code)setTimeout(openCfg,400)})();
+(async()=>{S.cfg=(await kvGet('cfg'))||{para:'Juan'};S.doors=(await kvGet('doors'))||{};S.pub=(await kvGet('pub'))||{};render();
+  let published=false;try{published=(await fetch('../data/manifest.json',{cache:'no-store'})).ok}catch(e){}
+  if(published)$('#bRec').classList.remove('hide');
+  const empty=!Object.values(S.doors).some(hasContent);
+  if(published&&empty)setTimeout(openRecover,400);else if(!S.cfg.code)setTimeout(openCfg,400)})();
 }
 </script>
 </body>
